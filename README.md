@@ -20,10 +20,9 @@
 ## 快速开始
 
 1. 下载并解压「电子课表-轻量版-win-x64」构建产物。
-2. 将 电子课表.exe 与 schedule.json 放在同一个文件夹中（构建产物已同时提供这两个文件）。
-3. Windows 电脑需要安装 .NET 8 Desktop Runtime x64；已安装 .NET 8 SDK 的电脑通常已具备所需运行环境。
-4. 双击 电子课表.exe。程序启动后会显示在屏幕顶部，并在系统托盘中保留图标。
-4. 右键托盘中的绿色「课」字图标，可以打开菜单。
+2. 将 `电子课表.exe` 与 `schedule.json` 放在同一个**可写入的文件夹**中（构建产物已同时提供这两个文件）。
+3. 双击 `电子课表.exe`。独立运行版已包含 .NET 8 运行时，Windows 10/11 x64 无需预先安装 .NET Desktop Runtime。
+4. 程序启动后会显示在屏幕顶部，并在系统托盘中保留图标。右键托盘中的绿色「课」字图标，可以打开菜单。
 
 退出程序请使用托盘菜单中的「退出」，不要通过任务管理器结束进程。
 
@@ -90,7 +89,7 @@
 
 ## 配置文件
 
-程序使用与可执行文件位于同一目录的 schedule.json。编辑器保存课表、临时调课和提醒开关时会更新该文件。
+程序使用与可执行文件位于同一目录的 `schedule.json`。编辑器保存课表、临时调课和提醒开关时会更新该文件。教室电脑使用还原系统时，请将整个程序文件夹放在学校允许使用、且重启后不会被还原的**可写入非系统盘或移动存储设备**中；如果文件夹不可写，课表修改将无法保存。
 
 配置结构示例：
 
@@ -162,7 +161,7 @@ dotnet test tests/ElectronicSchedule.Tests/ElectronicSchedule.Tests.csproj -c Re
 ### 环境要求
 
 - Windows 10/11 x64
-- .NET 8 SDK
+- .NET 8 SDK（仅构建时需要；运行发布包不需要安装 .NET）
 - Visual Studio 2022（可选，安装 .NET 桌面开发工作负载）
 
 项目使用 Windows Forms，目标框架为 net8.0-windows，目标平台为 win-x64。Excel 读取使用 .NET 自带的 ZIP/XML API，没有引入第三方 NuGet 包。
@@ -172,7 +171,7 @@ dotnet test tests/ElectronicSchedule.Tests/ElectronicSchedule.Tests.csproj -c Re
 在项目根目录执行：
 
 ```powershell
-dotnet publish ElectronicSchedule.csproj -c Release -r win-x64 --self-contained false /p:PublishSingleFile=true
+dotnet publish ElectronicSchedule.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
 发布文件位于：
@@ -181,11 +180,11 @@ dotnet publish ElectronicSchedule.csproj -c Release -r win-x64 --self-contained 
 bin/Release/net8.0-windows/win-x64/publish/
 ```
 
-项目文件配置为单文件、依赖框架发布。目标电脑需要安装 .NET 8 Desktop Runtime x64；这样生成的程序包明显小于自包含版本。发布目录中会包含可执行程序及随程序复制的 schedule.json。
+项目配置为 Windows x64 自包含单文件发布。生成的 `电子课表.exe` 会包含 .NET 8 运行时，目标电脑无需预装 .NET Desktop Runtime。代价是 EXE 体积会明显增大。发布目录中还会包含随程序复制的 `schedule.json`。
 
 ### GitHub Actions
 
-仓库已配置 GitHub Actions 工作流：推送到 main 分支，或在 Actions 页面手动运行工作流，会执行 Windows x64 发布，并上传名为「电子课表-轻量版-win-x64」的构建产物（Artifact）。构建产物同时包含 `电子课表.exe` 和 `schedule.json`，下载后解压即可将两者放在同一目录运行。
+仓库已配置 GitHub Actions 工作流：推送到 main 分支，或在 Actions 页面手动运行工作流，会执行 Windows x64 发布，并上传名为「电子课表-独立运行版-win-x64」的构建产物（Artifact）。构建产物同时包含 `电子课表.exe` 和 `schedule.json`，下载后解压即可将两者放在同一目录运行。
 
 目前工作流负责构建并上传 Artifact；下载构建产物请进入仓库的 Actions 页面，打开对应运行记录，在 Artifacts 区域下载。
 
