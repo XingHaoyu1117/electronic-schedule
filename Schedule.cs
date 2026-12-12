@@ -26,6 +26,9 @@ public sealed class ReminderOptions
     /// <summary>总开关，关闭后不响铃也不提示。</summary>
     public bool Enabled { get; set; } = true;
 
+    /// <summary>是否实际播放上下课提示音；默认关闭，保留横条文字提醒。</summary>
+    public bool SoundEnabled { get; set; } = false;
+
     /// <summary>预备铃提前多少分钟，0 表示不打预备铃。</summary>
     public int PrepareMinutes { get; set; } = 2;
 
