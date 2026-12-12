@@ -40,6 +40,7 @@ public sealed class TopBarForm : OverlayForm
     private readonly LessonList list;
     private readonly NotifyIcon tray;
     private ToolStripMenuItem? reminderMenuItem;
+    private ToolStripMenuItem? soundMenuItem;
     private ToolStripMenuItem? autoStartMenuItem;
     private bool syncingTrayMenu;
 
@@ -253,7 +254,7 @@ public sealed class TopBarForm : OverlayForm
                 if (Reached(now.TimeOfDay, prepareAt) &&
                     fired.Add($"{day}|{lesson.Start}|prep"))
                 {
-                    Chime.PlayPrepare();
+                    if (options.SoundEnabled) Chime.PlayPrepare();
                     ShowBanner(now, $"{lesson.Name} · {options.PrepareMinutes} 分钟后上课");
                 }
             }
@@ -261,14 +262,14 @@ public sealed class TopBarForm : OverlayForm
             if (options.Start && Reached(now.TimeOfDay, lesson.StartTime) &&
                 fired.Add($"{day}|{lesson.Start}|start"))
             {
-                Chime.PlayStart();
+                if (options.SoundEnabled) Chime.PlayStart();
                 ShowBanner(now, $"上课 · {lesson.Name}");
             }
 
             if (options.End && Reached(now.TimeOfDay, lesson.EndTime) &&
                 fired.Add($"{day}|{lesson.End}|end"))
             {
-                Chime.PlayEnd();
+                if (options.SoundEnabled) Chime.PlayEnd();
                 ShowBanner(now, $"下课 · {lesson.Name}");
             }
         }
@@ -400,6 +401,18 @@ public sealed class TopBarForm : OverlayForm
             SaveQuietly();
         };
 
+        soundMenuItem = new ToolStripMenuItem("上下课铃声")
+        {
+            CheckOnClick = true,
+            Checked = Schedule.Reminders.SoundEnabled
+        };
+        soundMenuItem.CheckedChanged += (_, _) =>
+        {
+            if (syncingTrayMenu) return;
+            Schedule.Reminders.SoundEnabled = soundMenuItem.Checked;
+            SaveQuietly();
+        };
+
         autoStartMenuItem = new ToolStripMenuItem("开机自动启动")
         {
             CheckOnClick = true,
@@ -422,6 +435,7 @@ public sealed class TopBarForm : OverlayForm
         menu.Items.Add("展开/收起课表", null, (_, _) => ToggleExpand());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(reminderMenuItem);
+        menu.Items.Add(soundMenuItem);
         menu.Items.Add("试听铃声", null, (_, _) => Chime.Preview());
         menu.Items.Add(autoStartMenuItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -454,6 +468,8 @@ public sealed class TopBarForm : OverlayForm
         {
             if (reminderMenuItem is not null)
                 reminderMenuItem.Checked = Schedule.Reminders.Enabled;
+            if (soundMenuItem is not null)
+                soundMenuItem.Checked = Schedule.Reminders.SoundEnabled;
             if (autoStartMenuItem is not null)
                 autoStartMenuItem.Checked = AutoStart.Enabled;
         }
