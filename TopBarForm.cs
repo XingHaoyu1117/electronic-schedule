@@ -10,17 +10,17 @@ namespace ElectronicSchedule;
 /// <summary>屏幕顶端居中的半透明课程条。交互形态参考 ClassIsland 的灵动岛式主界面。</summary>
 public sealed class TopBarForm : OverlayForm
 {
-    private const int BarHeight = 40;
+    private const int BarHeight = 88;
     private const int Radius = 10;
-    private const int PadX = 12;
-    private const int Gap = 7;
-    private const int DateWidth = 190;
-    private const int CurrentWidth = 210;
-    private const int NextWidth = 140;
-    private const int ClockWidth = 180;
-    private const int OverrideChip = 18;
-    private const int RowHeight = 58;
-    private const int RowGap = 4;
+    private const int PadX = 14;
+    private const int Gap = 8;
+    private const int DateWidth = 142;
+    private const int CurrentWidth = 0;
+    private const int NextWidth = 0;
+    private const int ClockWidth = 116;
+    private const int OverrideChip = 0;
+    private const int RowHeight = 72;
+    private const int RowGap = 8;
     private const int TopMargin = 0;
 
     private static readonly CultureInfo Zh = CultureInfo.GetCultureInfo("zh-CN");
@@ -69,12 +69,12 @@ public sealed class TopBarForm : OverlayForm
     public TopBarForm(Schedule schedule) : base(schedule, Color.FromArgb(26, 30, 36))
     {
         // 1920×1080 下整体放大约 33%，兼顾教室后排的可读性。
-        dateFont = new Font("Microsoft YaHei UI", SF(11.5f));
+        dateFont = new Font("Microsoft YaHei UI", SF(12.5f), FontStyle.Bold);
         currentFont = new Font("Microsoft YaHei UI", SF(14.5f), FontStyle.Bold);
         secondaryFont = new Font("Microsoft YaHei UI", SF(11.5f));
-        clockFont = new Font("Consolas", SF(13f), FontStyle.Bold);
-        rowFont = new Font("Microsoft YaHei UI", SF(11.5f));
-        rowFontActive = new Font("Microsoft YaHei UI", SF(11.5f), FontStyle.Bold);
+        clockFont = new Font("Consolas", SF(15f), FontStyle.Bold);
+        rowFont = new Font("Microsoft YaHei UI", SF(12.5f));
+        rowFontActive = new Font("Microsoft YaHei UI", SF(12.5f), FontStyle.Bold);
         chipFont = new Font("Microsoft YaHei UI", SF(10f), FontStyle.Bold);
 
         dateLabel.Font = dateFont;
@@ -130,33 +130,18 @@ public sealed class TopBarForm : OverlayForm
 
         BackColor = BarBack;
         Controls.Add(dateLabel);
-        Controls.Add(currentLabel);
-        Controls.Add(nextLabel);
+        Controls.Add(dividers[0]);
         Controls.Add(clockLabel);
-        Controls.Add(overrideChip);
-        Controls.AddRange(dividers);
-        Controls.Add(progressTrack);
-        Controls.Add(progressFill);
-        progressFill.BringToFront();
         Controls.Add(list);
 
-        EventHandler toggle = (_, _) => ToggleExpand();
-        foreach (Control control in new Control[] { dateLabel, currentLabel, nextLabel, clockLabel, progressTrack })
-            control.Click += toggle;
-        Click += toggle;
-
-        // 悬停时整条变亮一点，鼠标移开恢复，给"可以点"一个反馈。
-        foreach (Control control in new Control[] { dateLabel, currentLabel, nextLabel, clockLabel, overrideChip, progressTrack })
+        // 单层悬浮窗不再通过点击展开/收起；悬停仅提供轻微视觉反馈。
+        foreach (Control control in new Control[] { dateLabel, clockLabel, list })
         {
             control.MouseEnter += (_, _) => SetHover(true);
             control.MouseLeave += (_, _) => SetHover(false);
-            control.Cursor = Cursors.Hand;
         }
-
         MouseEnter += (_, _) => SetHover(true);
         MouseLeave += (_, _) => SetHover(false);
-
-        Cursor = Cursors.Hand;
 
         tray = BuildTray();
 
@@ -305,61 +290,32 @@ public sealed class TopBarForm : OverlayForm
 
     protected override void Relayout()
     {
-        int padX = S(PadX);
+        int pad = S(PadX);
         int gap = S(Gap);
-        int barHeight = S(BarHeight);
-
-        int width = S(DateWidth) + S(CurrentWidth) + S(NextWidth) + S(ClockWidth)
-                    + 3 * (S(1) + 2 * gap) + padX * 2;
-
-        list.Visible = expanded;
-
-        int listHeight = 0;
-        if (expanded)
-        {
-            list.Configure(S(RowHeight), S(RowGap));
-            int rowCount = Math.Max(1, today.Count);
-            int wanted = list.RowsHeight(rowCount) + S(8);
-            int available = PrimaryArea.Height - barHeight - S(24);
-            listHeight = Math.Max(S(RowHeight), Math.Min(wanted, available));
-        }
+        int height = S(BarHeight);
+        int width = Math.Max(S(720), PrimaryArea.Width - S(32));
+        int metaWidth = S(DateWidth) + gap + S(ClockWidth);
+        int listWidth = Math.Max(S(112), width - metaWidth - pad * 2 - gap);
 
         Width = width;
-        SetHeight(barHeight + listHeight, Schedule.Appearance.AnimateExpand);
-        list.Visible = expanded;
+        SetHeight(height, false);
 
-        int x = padX;
+        dateLabel.Bounds = new Rectangle(pad, 0, S(DateWidth), height);
+        dividers[0].Bounds = new Rectangle(pad + S(DateWidth) + gap / 2, S(18), S(1), height - S(36));
+        clockLabel.Bounds = new Rectangle(pad + S(DateWidth) + gap, 0, S(ClockWidth), height);
 
-        dateLabel.Bounds = new Rectangle(x, 0, S(DateWidth) - S(OverrideChip) - S(4), barHeight);
-        overrideChip.Bounds = new Rectangle(
-            x + S(DateWidth) - S(OverrideChip), S(11), S(OverrideChip), S(OverrideChip));
-        x += S(DateWidth) + gap;
-        dividers[0].Bounds = new Rectangle(x, S(10), S(1), barHeight - S(20));
-        x += S(1) + gap;
+        list.Configure(S(RowHeight), S(RowGap));
+        list.Bounds = new Rectangle(pad + metaWidth + gap, S(8), listWidth, height - S(16));
+        list.SetRowWidth(listWidth);
 
-        currentLabel.Bounds = new Rectangle(x, 0, S(CurrentWidth), barHeight - S(8));
-        progressTrack.Bounds = new Rectangle(x, barHeight - S(6), S(CurrentWidth), S(3));
-        progressFill.Bounds = new Rectangle(x, barHeight - S(6), progressFill.Width, S(3));
-        x += S(CurrentWidth) + gap;
-        dividers[1].Bounds = new Rectangle(x, S(10), S(1), barHeight - S(20));
-        x += S(1) + gap;
-
-        nextLabel.Bounds = new Rectangle(x, 0, S(NextWidth), barHeight);
-        x += S(NextWidth) + gap;
-        dividers[2].Bounds = new Rectangle(x, S(10), S(1), barHeight - S(20));
-        x += S(1) + gap;
-
-        clockLabel.Bounds = new Rectangle(x, 0, S(ClockWidth), barHeight);
-
-        if (expanded)
-        {
-            list.Bounds = new Rectangle(padX, barHeight + S(2), width - padX * 2, Math.Max(S(20), listHeight - S(4)));
-            list.SetRowWidth(width - padX * 2 - S(24));
-        }
-        else
-        {
-            list.Bounds = new Rectangle(padX, barHeight, width - padX * 2, 0);
-        }
+        // 隐藏旧横条布局遗留控件，窗口始终只有一层课程带。
+        currentLabel.Visible = false;
+        nextLabel.Visible = false;
+        overrideChip.Visible = false;
+        progressTrack.Visible = false;
+        progressFill.Visible = false;
+        for (int i = 1; i < dividers.Length; i++)
+            dividers[i].Visible = false;
 
         ApplyRoundedRegion(Radius);
         CenterAtTop(TopMargin);
