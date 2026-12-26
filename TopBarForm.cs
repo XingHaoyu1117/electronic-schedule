@@ -163,6 +163,10 @@ public sealed class TopBarForm : OverlayForm
         Relayout();
     }
 
+    /// <summary>两节课之间属于下课时间，课表必须保持显示。</summary>
+    protected override bool ShouldIgnoreFullscreen(DateTime now) =>
+        Schedule.IsBetweenLessons(now);
+
     protected override void OnTick(DateTime now)
     {
         dateLabel.Text = now.ToString("M月d日", Zh) + " " + now.ToString("ddd", Zh);
