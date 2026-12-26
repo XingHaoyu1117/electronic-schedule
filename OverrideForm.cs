@@ -13,6 +13,9 @@ public sealed class OverrideForm : Form
     private readonly DataGridView grid = new();
     private readonly DateTimePicker datePicker = new();
     private readonly Label hintLabel = new();
+    private DateTime loadedDate;
+    private bool loadingDay;
+    private bool hasUnsavedChanges;
 
     /// <summary>关闭时是否有改动。true 表示 schedule.json 已被写盘。</summary>
     public bool Changed { get; private set; }
@@ -34,6 +37,11 @@ public sealed class OverrideForm : Form
 
         datePicker.Value = DateTime.Today;
         LoadDay(datePicker.Value);
+        FormClosing += (_, e) =>
+        {
+            if (hasUnsavedChanges && !ConfirmPendingChanges())
+                e.Cancel = true;
+        };
     }
 
     private Control BuildToolbar()
@@ -53,7 +61,24 @@ public sealed class OverrideForm : Form
         datePicker.CustomFormat = "yyyy年M月d日 dddd";
         datePicker.Width = 200;
         datePicker.Margin = new Padding(0, 4, 14, 0);
-        datePicker.ValueChanged += (_, _) => LoadDay(datePicker.Value);
+        datePicker.ValueChanged += (_, _) =>
+        {
+            if (loadingDay)
+                return;
+
+            if (grid.IsCurrentCellInEditMode)
+                grid.EndEdit();
+
+            if (hasUnsavedChanges && !ConfirmPendingChanges())
+            {
+                loadingDay = true;
+                datePicker.Value = loadedDate;
+                loadingDay = false;
+                return;
+            }
+
+            LoadDay(datePicker.Value);
+        };
         bar.Controls.Add(datePicker);
 
         bar.Controls.Add(MakeButton("写回原课表", (_, _) => RestoreDay(), false));
@@ -90,6 +115,11 @@ public sealed class OverrideForm : Form
             FillWeight = 78,
             MinimumWidth = 200
         });
+        grid.CellValueChanged += (_, e) =>
+        {
+            if (!loadingDay && e.RowIndex >= 0 && e.ColumnIndex == 1)
+                hasUnsavedChanges = true;
+        };
 
         var host = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 0, 12, 0) };
         host.Controls.Add(grid);
@@ -150,6 +180,7 @@ public sealed class OverrideForm : Form
 
     private void LoadDay(DateTime day)
     {
+        loadingDay = true;
         grid.Rows.Clear();
 
         var date = DateKey(day);
@@ -208,31 +239,43 @@ public sealed class OverrideForm : Form
             grid.Rows.Add("当天没有课程", string.Empty);
 
         grid.Columns[0].HeaderText = $"{WeekInfo(day)} 的节点";
+        loadedDate = day.Date;
+        hasUnsavedChanges = false;
+        loadingDay = false;
     }
 
     private void RestoreDay()
     {
+        bool changed = false;
         for (int i = 0; i < grid.Rows.Count; i++)
         {
             if (grid.Rows[i].Cells[1].Tag is not CellContext context)
                 continue;
 
-            grid.Rows[i].Cells[1].Value = context.Origin?.Name ?? string.Empty;
+            string original = context.Origin?.Name ?? string.Empty;
+            if (!string.Equals(grid.Rows[i].Cells[1].Value?.ToString(), original, StringComparison.Ordinal))
+            {
+                grid.Rows[i].Cells[1].Value = original;
+                changed = true;
+            }
+
             grid.Rows[i].Cells[1].Style.BackColor = Color.White;
             grid.Rows[i].Cells[1].Style.ForeColor = Color.Black;
+        }
+
+        if (changed)
+        {
+            hasUnsavedChanges = true;
+            hint("已恢复为常规课表，点「保存」后生效。");
         }
     }
 
     private void ClearDay()
     {
-        string date = DateKey(datePicker.Value);
-        var before = schedule.Overrides.Count;
-        schedule.Overrides.RemoveAll(o => o.Date == date);
-
-        if (schedule.Overrides.Count != before)
-            hint("已清除该日全部调课，点「保存」生效。");
-
-        LoadDay(datePicker.Value);
+        // 仅在编辑网格中清除，不提前改动配置对象；用户仍可撤销或取消关闭。
+        RestoreDay();
+        hasUnsavedChanges = true;
+        hint("已清除当天调课内容，点「保存」后生效。");
     }
 
     private void hint(string text)
@@ -242,8 +285,14 @@ public sealed class OverrideForm : Form
 
     private void SaveAll()
     {
-        string date = DateKey(datePicker.Value);
-        var day = datePicker.Value;
+        if (SaveCurrentDay())
+            Close();
+    }
+
+    private bool SaveCurrentDay()
+    {
+        string date = DateKey(loadedDate);
+        var day = loadedDate;
 
         // 只保留用户确实改动过的格子，其余交给常规课表。
         // 调课必须落在"该日期所在的那一天"，所以 Day 用 day 的星期。
@@ -286,7 +335,28 @@ public sealed class OverrideForm : Form
         }
 
         Changed = true;
-        Close();
+        hasUnsavedChanges = false;
+        return true;
+    }
+
+    private bool ConfirmPendingChanges()
+    {
+        var choice = MessageBox.Show(this,
+            "当前日期的调课修改尚未保存。切换日期或关闭前要先保存吗？\n\n选择「是」保存，「否」放弃修改，「取消」留在当前日期。",
+            "未保存的调课",
+            MessageBoxButtons.YesNoCancel,
+            MessageBoxIcon.Warning);
+
+        if (choice == DialogResult.Cancel)
+            return false;
+
+        if (choice == DialogResult.No)
+        {
+            hasUnsavedChanges = false;
+            return true;
+        }
+
+        return SaveCurrentDay();
     }
 
     private static int DayNumber(DayOfWeek day) => day == DayOfWeek.Sunday ? 7 : (int)day;
