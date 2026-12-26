@@ -304,7 +304,7 @@ public sealed class TopBarForm : OverlayForm
         clockLabel.Bounds = new Rectangle(pad + S(DateWidth) + gap, 0, S(ClockWidth), height);
 
         list.Configure(S(RowHeight), S(RowGap));
-        list.Bounds = new Rectangle(pad + metaWidth + gap, S(8), listWidth, height - S(16));
+        list.Bounds = new Rectangle(pad + metaWidth + gap, S(6), listWidth, height - S(12));
         list.SetRowWidth(listWidth);
 
         // 隐藏旧横条布局遗留控件，窗口始终只有一层课程带。
@@ -403,7 +403,6 @@ public sealed class TopBarForm : OverlayForm
         };
 
         menu.Items.Add("编辑课表…", null, (_, _) => OpenEditor());
-        menu.Items.Add("展开/收起课表", null, (_, _) => ToggleExpand());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(reminderMenuItem);
         menu.Items.Add(soundMenuItem);
