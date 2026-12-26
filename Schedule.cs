@@ -273,7 +273,8 @@ public sealed class Schedule
                     Day = adjusted.Day,
                     Start = adjusted.Start,
                     End = adjusted.End,
-                    Name = adjusted.Name
+                    Name = adjusted.Name,
+                    Date = adjusted.Date
                 });
             }
         }
