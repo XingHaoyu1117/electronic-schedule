@@ -425,13 +425,25 @@ public sealed class TopBarForm : OverlayForm
         autoStartMenuItem.CheckedChanged += (_, _) =>
         {
             if (syncingTrayMenu) return;
-            if (!AutoStart.Set(autoStartMenuItem.Checked))
+
+            bool requested = autoStartMenuItem.Checked;
+            bool complete = AutoStart.Set(requested, out string message);
+
+            // 以系统中实际存在的启动配置为准，避免菜单状态与实际状态不一致。
+            syncingTrayMenu = true;
+            autoStartMenuItem.Checked = AutoStart.Enabled;
+            syncingTrayMenu = false;
+
+            if (!complete)
             {
-                syncingTrayMenu = true;
-                autoStartMenuItem.Checked = !autoStartMenuItem.Checked;
-                syncingTrayMenu = false;
-                MessageBox.Show("无法修改开机启动项，可能是权限不足。", "电子课表",
+                MessageBox.Show(message, "电子课表",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else if (message.StartsWith("注册表启动已", StringComparison.Ordinal) ||
+                     message.StartsWith("计划任务启动已", StringComparison.Ordinal))
+            {
+                MessageBox.Show(message, "电子课表",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         };
 
