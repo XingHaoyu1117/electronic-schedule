@@ -171,28 +171,35 @@ public sealed class LessonList : FlowLayoutPanel
             }
         }
 
-        // 只有课程卡片确实超出可视宽度时，才自动定位当前课程。
-        // 课程能完整排在一行内时保持原位，不产生任何自动滚动。
-        if (active >= 0 && active < rows.Count)
+        // 当前课程优先；课间没有当前课程时，以最近的下一节课为定位起点。
+        // 定位点靠近视口左侧，使后续未开始课程自然地向右连续展示。
+        int anchorIndex = active >= 0 && active < rows.Count
+            ? active
+            : next >= 0 && next < rows.Count ? next : -1;
+
+        if (anchorIndex >= 0)
         {
             PerformLayout();
 
-            int contentWidth = 0;
+            int contentRight = 0;
             foreach (var row in rows)
-                contentWidth += row.Width + row.Margin.Horizontal;
+                contentRight = Math.Max(contentRight, row.Right + row.Margin.Right);
 
-            bool hasHorizontalOverflow = contentWidth > ClientSize.Width;
+            bool hasHorizontalOverflow = contentRight > ClientSize.Width;
             if (!hasHorizontalOverflow)
             {
+                // 全部课程能放下时归零，确保整天课表完整显示。
                 if (HorizontalScroll.Value != 0)
                     AutoScrollPosition = Point.Empty;
 
-                lastAutoScrolledIndex = active;
+                lastAutoScrolledIndex = anchorIndex;
             }
-            else if (active != lastAutoScrolledIndex)
+            else if (anchorIndex != lastAutoScrolledIndex)
             {
-                ScrollControlIntoView(rows[active]);
-                lastAutoScrolledIndex = active;
+                // 不使用 ScrollControlIntoView 的自动居中/边缘策略：
+                // 将当前/下一节课放到左侧，给后续未开始课程留出最大可视空间。
+                AutoScrollPosition = new Point(Math.Max(0, rows[anchorIndex].Left), 0);
+                lastAutoScrolledIndex = anchorIndex;
             }
         }
     }
