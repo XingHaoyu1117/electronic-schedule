@@ -334,7 +334,7 @@ public sealed class OverrideForm : Form
         catch (Exception ex)
         {
             MessageBox.Show(this, "保存失败：" + ex.Message, "临时调课", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
+            return false;
         }
 
         Changed = true;
