@@ -15,6 +15,7 @@ public sealed class LessonList : FlowLayoutPanel
     private readonly Color textColor;
     private readonly Color textActive;
     private readonly List<Label> rows = new();
+    private readonly List<int> preferredWidths = new();
 
     private int rowHeight = 72;
     private int gap = 8;
@@ -57,6 +58,7 @@ public sealed class LessonList : FlowLayoutPanel
         foreach (var row in rows)
             row.Dispose();
         rows.Clear();
+        preferredWidths.Clear();
         Controls.Clear();
 
         if (lessons.Count == 0)
@@ -64,6 +66,7 @@ public sealed class LessonList : FlowLayoutPanel
             var empty = NewRow("今天没有安排课程", "—");
             empty.Width = Math.Max(150, totalWidth);
             rows.Add(empty);
+            preferredWidths.Add(Math.Max(150, totalWidth));
             Controls.Add(empty);
         }
         else
@@ -75,6 +78,7 @@ public sealed class LessonList : FlowLayoutPanel
                 var row = NewRow(lesson.Name, $"{lesson.Start}–{lesson.End}{marker}");
                 row.Tag = i;
                 rows.Add(row);
+                preferredWidths.Add(MeasurePreferredWidth(lesson.Name, $"{lesson.Start}–{lesson.End}{marker}"));
                 Controls.Add(row);
             }
         }
@@ -83,19 +87,53 @@ public sealed class LessonList : FlowLayoutPanel
         ResumeLayout();
     }
 
-    /// <summary>将可用宽度平均分给当天课程，保持单行且尽量让所有课程同时可见。</summary>
+    /// <summary>
+    /// 按课程名称和时间内容分配宽度：短名称占用较少空间，长名称获得更多空间。
+    /// 空间足够时按内容比例铺满；空间不足时保留自然宽度并允许横向滚动。
+    /// </summary>
     public void SetRowWidth(int totalWidth)
     {
         if (rows.Count == 0)
             return;
 
         int spacingTotal = gap * Math.Max(0, rows.Count - 1);
-        int itemWidth = Math.Max(112, (totalWidth - spacingTotal) / rows.Count);
+        int availableWidth = Math.Max(0, totalWidth - spacingTotal);
+        int preferredTotal = 0;
+
+        foreach (int width in preferredWidths)
+            preferredTotal += width;
+
+        bool canFit = preferredTotal <= availableWidth;
+        int assignedWidth = 0;
+
         for (int i = 0; i < rows.Count; i++)
         {
-            rows[i].Width = itemWidth;
+            int itemWidth = preferredWidths[i];
+
+            if (canFit && preferredTotal > 0)
+            {
+                itemWidth = i == rows.Count - 1
+                    ? availableWidth - assignedWidth
+                    : (int)Math.Round((double)preferredWidths[i] * availableWidth / preferredTotal);
+                assignedWidth += itemWidth;
+            }
+
+            rows[i].Width = Math.Max(112, itemWidth);
             rows[i].Margin = new Padding(0, 0, i == rows.Count - 1 ? 0 : gap, 0);
         }
+    }
+
+    private int MeasurePreferredWidth(string title, string subtitle)
+    {
+        const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+
+        int titleWidth = Math.Max(
+            TextRenderer.MeasureText(title, font, Size.Empty, flags).Width,
+            TextRenderer.MeasureText(title, fontActive, Size.Empty, flags).Width);
+        int subtitleWidth = TextRenderer.MeasureText(subtitle, font, Size.Empty, flags).Width;
+
+        // 留出左右内边距，避免中文课程名或时间紧贴卡片边缘。
+        return Math.Max(112, Math.Max(titleWidth, subtitleWidth) + 20);
     }
 
     public void SetStatus(IReadOnlyList<Lesson> lessons, DateTime now, int active, int next)
