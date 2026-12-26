@@ -188,14 +188,19 @@ public sealed class Schedule
 
     public static Schedule LoadOrDefault()
     {
+        // 只有首次运行、尚无配置文件时才使用示例课表。
+        // 一个合法的空 Lessons 数组代表用户确实清空了课表，不能被示例课程覆盖。
+        if (!File.Exists(FilePath))
+            return Sample();
+
         try
         {
-            if (File.Exists(FilePath))
+            // 用 UTF-8 显式读，避免被 PowerShell 等工具写成带 BOM 或本地编码后读成乱码。
+            var schedule = JsonSerializer.Deserialize<Schedule>(File.ReadAllText(FilePath, Encoding.UTF8), Options);
+            if (schedule is not null)
             {
-                // 用 UTF-8 显式读，避免被 PowerShell 等工具写成带 BOM 或本地编码后读成乱码。
-                var schedule = JsonSerializer.Deserialize<Schedule>(File.ReadAllText(FilePath, Encoding.UTF8), Options);
-                if (schedule is not null && schedule.Lessons.Count > 0)
-                    return schedule;
+                Normalize(schedule);
+                return schedule;
             }
         }
         catch (Exception ex)
@@ -203,7 +208,17 @@ public sealed class Schedule
             Log.Write(ex);
         }
 
-        return Sample();
+        // 配置文件存在但无法读取时，不展示虚构的示例课程，避免误导课堂使用。
+        // 用户仍可通过托盘菜单的「恢复课表备份」尝试恢复。
+        return new Schedule();
+    }
+
+    private static void Normalize(Schedule schedule)
+    {
+        schedule.Appearance ??= new AppearanceOptions();
+        schedule.Reminders ??= new ReminderOptions();
+        schedule.Lessons ??= new List<Lesson>();
+        schedule.Overrides ??= new List<Lesson>();
     }
 
     public static Schedule Sample() => new()
@@ -274,38 +289,11 @@ public sealed class Schedule
 
     public Lesson? Current(DateTime now)
     {
+        // 当前课程必须与当天列表使用同一套调课覆盖规则，
+        // 否则只修改结束时间的调课可能仍错误地显示原课程。
         var time = now.TimeOfDay;
-
-        // 与 ForDay 同源，但只找"当前这一节"，不排序也不新建列表。
-        int day = DayNumber(now.DayOfWeek);
-        string date = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-        var overrides = Overrides.Where(o => o.Date == date).ToList();
-
-        foreach (var lesson in Lessons)
-        {
-            if (lesson.Day != day)
-                continue;
-
-            if (time < lesson.StartTime || time >= lesson.EndTime)
-                continue;
-
-            // 这一节若被调课覆盖，就以调课结果为准（课名为空表示取消）。
-            var adjusted = overrides.FirstOrDefault(o => o.StartTime == lesson.StartTime);
-            if (adjusted is not null)
-                return adjusted.Name.Length == 0 ? null : adjusted;
-
-            return lesson;
-        }
-
-        // 原课表里没课，但调课加了一节。
-        foreach (var adjusted in overrides)
-        {
-            if (adjusted.Name.Length > 0 && time >= adjusted.StartTime && time < adjusted.EndTime)
-                return adjusted;
-        }
-
-        return null;
+        return ForDay(now).FirstOrDefault(lesson =>
+            time >= lesson.StartTime && time < lesson.EndTime);
     }
 
     private static int DayNumber(DayOfWeek day) => day == DayOfWeek.Sunday ? 7 : (int)day;
