@@ -29,6 +29,8 @@ public sealed class EditorForm : Form
     private readonly Label emptyHint = new();
 
     private int selectedDay = 1;
+    private bool loadingDay;
+    private bool hasUnsavedChanges;
 
     public bool Saved { get; private set; }
 
@@ -50,6 +52,11 @@ public sealed class EditorForm : Form
         Controls.Add(BuildHeader());
 
         LoadDay(DayNumber(DateTime.Today.DayOfWeek));
+        FormClosing += (_, e) =>
+        {
+            if (hasUnsavedChanges && !ConfirmPendingChanges("关闭编辑器"))
+                e.Cancel = true;
+        };
 
         var conflictDays = Enumerable.Range(1, 7)
             .Where(day => HasOverlaps(working.Lessons.Where(l => l.Day == day)))
@@ -115,8 +122,18 @@ public sealed class EditorForm : Form
         dayList.Items.AddRange(DayNames);
         dayList.SelectedIndexChanged += (_, _) =>
         {
-            if (dayList.SelectedIndex >= 0)
-                LoadDay(dayList.SelectedIndex + 1);
+            if (loadingDay || dayList.SelectedIndex < 0)
+                return;
+
+            if (hasUnsavedChanges && !ConfirmPendingChanges("切换星期"))
+            {
+                loadingDay = true;
+                dayList.SelectedIndex = selectedDay - 1;
+                loadingDay = false;
+                return;
+            }
+
+            LoadDay(dayList.SelectedIndex + 1);
         };
 
         dayBox.Controls.Add(dayList);
@@ -312,6 +329,7 @@ public sealed class EditorForm : Form
 
     private void LoadDay(int day)
     {
+        loadingDay = true;
         selectedDay = day;
 
         if (dayList.SelectedIndex != day - 1)
@@ -343,6 +361,8 @@ public sealed class EditorForm : Form
         }
 
         lessonHost.ResumeLayout();
+        hasUnsavedChanges = false;
+        loadingDay = false;
         dayList.Invalidate();
     }
 
@@ -403,8 +423,14 @@ public sealed class EditorForm : Form
         {
             row.Tag = null; // 标记为已删除
             row.Dispose();
+            if (!loadingDay)
+                hasUnsavedChanges = true;
             lessonHost.PerformLayout();
         };
+
+        start.ValueChanged += (_, _) => { if (!loadingDay) hasUnsavedChanges = true; };
+        end.ValueChanged += (_, _) => { if (!loadingDay) hasUnsavedChanges = true; };
+        name.TextChanged += (_, _) => { if (!loadingDay) hasUnsavedChanges = true; };
 
         row.Controls.Add(start);
         row.Controls.Add(dash);
@@ -419,7 +445,10 @@ public sealed class EditorForm : Form
         lessonHost.PerformLayout();
 
         if (!rebuild && source is null)
+        {
+            hasUnsavedChanges = true;
             name.Focus();
+        }
     }
 
     private TimeSpan NextDefaultStart()
@@ -460,8 +489,12 @@ public sealed class EditorForm : Form
                 "导入 Excel", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return;
 
+        if (hasUnsavedChanges && !ConfirmPendingChanges("导入 Excel"))
+            return;
+
         working.Lessons = imported;
         LoadDay(selectedDay);
+        hasUnsavedChanges = true;
         statusLabel.Text = "已导入，记得点保存";
     }
 
@@ -486,6 +519,7 @@ public sealed class EditorForm : Form
 
         working.Lessons = imported;
         LoadDay(selectedDay);
+        hasUnsavedChanges = true;
         statusLabel.Text = $"已导入 {imported.Count} 节课，记得点保存";
     }
 
@@ -561,6 +595,28 @@ public sealed class EditorForm : Form
         }
 
         statusLabel.Text = $"已保存 {DayNames[selectedDay - 1]} 的课程";
+        hasUnsavedChanges = false;
         Saved = true;
+    }
+
+    /// <summary>切换星期、导入或关闭窗口前，避免未保存编辑被静默丢弃。</summary>
+    private bool ConfirmPendingChanges(string action)
+    {
+        var choice = MessageBox.Show(this,
+            $"当前星期的修改尚未保存。{action}前要先保存吗？\n\n选择「是」保存，「否」放弃修改，「取消」继续留在当前页面。",
+            "未保存的修改",
+            MessageBoxButtons.YesNoCancel,
+            MessageBoxIcon.Warning);
+
+        if (choice == DialogResult.Cancel)
+            return false;
+
+        if (choice == DialogResult.No)
+        {
+            hasUnsavedChanges = false;
+            return true;
+        }
+
+        return SaveSchedule();
     }
 }
