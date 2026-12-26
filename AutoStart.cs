@@ -106,11 +106,11 @@ internal static class AutoStart
             if (enabled)
             {
                 // ArgumentList 会正确处理 EXE 路径中的空格；/TR 内层引号由 schtasks 传给任务计划程序。
-                return RunSchtasks("/Create", "/TN", TaskName, "/SC", "ONLOGON",
+                return RunSchtasks(10000, "/Create", "/TN", TaskName, "/SC", "ONLOGON",
                     "/TR", "\"" + executable + "\"", "/RL", "LIMITED", "/F");
             }
 
-            return RunSchtasks("/Delete", "/TN", TaskName, "/F");
+            return RunSchtasks(10000, "/Delete", "/TN", TaskName, "/F");
         }
         catch (Exception ex)
         {
@@ -121,10 +121,10 @@ internal static class AutoStart
 
     private static bool TaskExists()
     {
-        return RunSchtasks("/Query", "/TN", TaskName);
+        return RunSchtasks(2000, "/Query", "/TN", TaskName);
     }
 
-    private static bool RunSchtasks(params string[] arguments)
+    private static bool RunSchtasks(int timeoutMilliseconds, params string[] arguments)
     {
         try
         {
@@ -145,7 +145,7 @@ internal static class AutoStart
             if (process is null)
                 return false;
 
-            if (!process.WaitForExit(10000))
+            if (!process.WaitForExit(timeoutMilliseconds))
             {
                 process.Kill(entireProcessTree: true);
                 return false;
