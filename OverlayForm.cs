@@ -152,6 +152,9 @@ public abstract class OverlayForm : Form
     {
     }
 
+    /// <summary>特定时段是否暂时忽略全屏自动隐藏规则。</summary>
+    protected virtual bool ShouldIgnoreFullscreen(DateTime now) => false;
+
     private void Tick()
     {
         UpdateScale();
@@ -234,6 +237,22 @@ public abstract class OverlayForm : Form
 
     private void TickFullscreen(DateTime now)
     {
+        // 课间是例外时段：即使教师仍在使用全屏课件，也必须显示课表。
+        if (ShouldIgnoreFullscreen(now))
+        {
+            fullscreenLostAt = DateTime.MinValue;
+
+            if (hiddenByFullscreen)
+            {
+                hiddenByFullscreen = false;
+                Show();
+                TopMost = true;
+                Relayout();
+            }
+
+            return;
+        }
+
         var foreground = GetForegroundWindow();
         bool covers = foreground != IntPtr.Zero
                       && foreground != Handle
