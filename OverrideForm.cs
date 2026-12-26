@@ -391,7 +391,21 @@ public sealed class OverrideForm : Form
     private static Schedule Clone(Schedule source) => new()
     {
         Title = source.Title,
-        Appearance = new AppearanceOptions { Opacity = source.Appearance.Opacity },
+        Appearance = new AppearanceOptions
+        {
+            Opacity = source.Appearance.Opacity,
+            AnimateExpand = source.Appearance.AnimateExpand
+        },
+        Reminders = new ReminderOptions
+        {
+            Enabled = source.Reminders.Enabled,
+            SoundEnabled = source.Reminders.SoundEnabled,
+            PrepareMinutes = source.Reminders.PrepareMinutes,
+            Prepare = source.Reminders.Prepare,
+            Start = source.Reminders.Start,
+            End = source.Reminders.End,
+            BannerSeconds = source.Reminders.BannerSeconds
+        },
         Lessons = source.Lessons
             .Select(l => new Lesson { Day = l.Day, Start = l.Start, End = l.End, Name = l.Name })
             .ToList(),
