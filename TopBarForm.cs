@@ -190,8 +190,7 @@ public sealed class TopBarForm : OverlayForm
 
         ApplyBarColor(now);
 
-        if (expanded)
-            EnsureList(now);
+        EnsureList(now);
     }
 
     private void SetHover(bool entered)
@@ -531,7 +530,7 @@ public sealed class TopBarForm : OverlayForm
     {
         if (renderedDay.Date != now.Date || renderedCount != today.Count)
         {
-            list.Build(today, Width - S(PadX) * 2 - S(24));
+            list.Build(today, list.ClientSize.Width);
             renderedDay = now.Date;
             renderedCount = today.Count;
         }
