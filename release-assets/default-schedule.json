@@ -1,0 +1,18 @@
+{
+  "title": "电子课表",
+  "appearance": {
+    "opacity": 0.9,
+    "animateExpand": true
+  },
+  "reminders": {
+    "enabled": true,
+    "soundEnabled": false,
+    "prepareMinutes": 2,
+    "prepare": true,
+    "start": true,
+    "end": true,
+    "bannerSeconds": 8
+  },
+  "lessons": [],
+  "overrides": []
+}
