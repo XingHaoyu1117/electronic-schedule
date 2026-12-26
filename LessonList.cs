@@ -19,6 +19,7 @@ public sealed class LessonList : FlowLayoutPanel
 
     private int rowHeight = 72;
     private int gap = 8;
+    private int lastAutoScrolledIndex = -1;
 
     public LessonList(Font font, Font fontActive, Color rowBack, Color rowBackActive,
         Color textColor, Color textActive)
@@ -96,6 +97,9 @@ public sealed class LessonList : FlowLayoutPanel
         if (rows.Count == 0)
             return;
 
+        // 窗口尺寸/DPI 改变后，允许对当前课程重新执行一次定位。
+        lastAutoScrolledIndex = -1;
+
         int spacingTotal = gap * Math.Max(0, rows.Count - 1);
         int availableWidth = Math.Max(0, totalWidth - spacingTotal);
         int preferredTotal = 0;
@@ -164,6 +168,31 @@ public sealed class LessonList : FlowLayoutPanel
                 row.Font = font;
                 row.ForeColor = textColor;
                 row.BackColor = rowBack;
+            }
+        }
+
+        // 只有课程卡片确实超出可视宽度时，才自动定位当前课程。
+        // 课程能完整排在一行内时保持原位，不产生任何自动滚动。
+        if (active >= 0 && active < rows.Count)
+        {
+            PerformLayout();
+
+            int contentWidth = 0;
+            foreach (var row in rows)
+                contentWidth += row.Width + row.Margin.Horizontal;
+
+            bool hasHorizontalOverflow = contentWidth > ClientSize.Width;
+            if (!hasHorizontalOverflow)
+            {
+                if (HorizontalScroll.Value != 0)
+                    AutoScrollPosition = Point.Empty;
+
+                lastAutoScrolledIndex = active;
+            }
+            else if (active != lastAutoScrolledIndex)
+            {
+                ScrollControlIntoView(rows[active]);
+                lastAutoScrolledIndex = active;
             }
         }
     }
