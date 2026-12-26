@@ -136,8 +136,6 @@ internal static class AutoStart
                 FileName = executable,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
             };
 
             foreach (string argument in arguments)
@@ -153,9 +151,6 @@ internal static class AutoStart
                 return false;
             }
 
-            // 读取输出，避免重定向管道占满；退出码是成功与否的判断依据。
-            _ = process.StandardOutput.ReadToEnd();
-            _ = process.StandardError.ReadToEnd();
             return process.ExitCode == 0;
         }
         catch (Exception ex)
