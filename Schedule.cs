@@ -254,6 +254,24 @@ public sealed class Schedule
         return Overrides.Any(o => o.Date == date);
     }
 
+    /// <summary>
+    /// 判断当前是否处于两节相邻课程之间的下课时间段。
+    /// 区间采用 [上一节结束时间, 下一节开始时间)，并考虑当天临时调课。
+    /// </summary>
+    public bool IsBetweenLessons(DateTime now)
+    {
+        var lessons = ForDay(now);
+        var time = now.TimeOfDay;
+
+        for (int i = 0; i < lessons.Count - 1; i++)
+        {
+            if (time >= lessons[i].EndTime && time < lessons[i + 1].StartTime)
+                return true;
+        }
+
+        return false;
+    }
+
     public Lesson? Current(DateTime now)
     {
         var time = now.TimeOfDay;
