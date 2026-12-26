@@ -14,10 +14,10 @@ public sealed class TopBarForm : OverlayForm
     private const int Radius = 10;
     private const int PadX = 14;
     private const int Gap = 8;
-    private const int DateWidth = 142;
+    private const int DateWidth = 120;
     private const int CurrentWidth = 0;
     private const int NextWidth = 0;
-    private const int ClockWidth = 116;
+    private const int ClockWidth = 104;
     private const int OverrideChip = 0;
     private const int RowHeight = 64;
     private const int RowGap = 8;
@@ -68,11 +68,11 @@ public sealed class TopBarForm : OverlayForm
 
     public TopBarForm(Schedule schedule) : base(schedule, Color.FromArgb(26, 30, 36))
     {
-        // 1920×1080 下整体放大约 33%，兼顾教室后排的可读性。
-        dateFont = new Font("Microsoft YaHei UI", SF(12.5f), FontStyle.Bold);
+        // 日期和时钟适当缩小，把横向空间优先留给课程列表；课程字号保持教室后排可读标准。
+        dateFont = new Font("Microsoft YaHei UI", SF(11f), FontStyle.Bold);
         currentFont = new Font("Microsoft YaHei UI", SF(14.5f), FontStyle.Bold);
         secondaryFont = new Font("Microsoft YaHei UI", SF(11.5f));
-        clockFont = new Font("Consolas", SF(15f), FontStyle.Bold);
+        clockFont = new Font("Consolas", SF(13f), FontStyle.Bold);
         rowFont = new Font("Microsoft YaHei UI", SF(12.5f));
         rowFontActive = new Font("Microsoft YaHei UI", SF(12.5f), FontStyle.Bold);
         chipFont = new Font("Microsoft YaHei UI", SF(10f), FontStyle.Bold);
