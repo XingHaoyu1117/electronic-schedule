@@ -181,11 +181,11 @@ public sealed class LessonList : FlowLayoutPanel
         {
             PerformLayout();
 
-            int contentRight = 0;
+            int contentWidth = 0;
             foreach (var row in rows)
-                contentRight = Math.Max(contentRight, row.Right + row.Margin.Right);
+                contentWidth += row.Width + row.Margin.Horizontal;
 
-            bool hasHorizontalOverflow = contentRight > ClientSize.Width;
+            bool hasHorizontalOverflow = contentWidth > ClientSize.Width;
             if (!hasHorizontalOverflow)
             {
                 // 全部课程能放下时归零，确保整天课表完整显示。
@@ -198,7 +198,9 @@ public sealed class LessonList : FlowLayoutPanel
             {
                 // 不使用 ScrollControlIntoView 的自动居中/边缘策略：
                 // 将当前/下一节课放到左侧，给后续未开始课程留出最大可视空间。
-                AutoScrollPosition = new Point(Math.Max(0, rows[anchorIndex].Left), 0);
+                // AutoScroll 会改变控件当前 Left；加回滚动偏移量，取得稳定的内容坐标。
+                int contentLeft = rows[anchorIndex].Left - AutoScrollPosition.X;
+                AutoScrollPosition = new Point(Math.Max(0, contentLeft), 0);
                 lastAutoScrolledIndex = anchorIndex;
             }
         }
