@@ -537,7 +537,7 @@ public sealed class EditorForm : Form
         statusLabel.Text = $"已导入 {imported.Count} 节课，记得点保存";
     }
 
-    private void SaveSchedule()
+    private bool SaveSchedule()
     {
         var lessons = new List<Lesson>();
 
@@ -557,7 +557,7 @@ public sealed class EditorForm : Form
             {
                 MessageBox.Show(this, $"「{name}」的下课时间要晚于上课时间。", "保存",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                return false;
             }
 
             lessons.Add(new Lesson
@@ -582,7 +582,7 @@ public sealed class EditorForm : Form
                     MessageBox.Show(this,
                         $"「{first.Name}」({first.Start}-{first.End}) 与「{second.Name}」({second.Start}-{second.End}) 时间重叠，请先调整。",
                         "课程时间冲突", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
+                    return false;
                 }
             }
         }
@@ -605,12 +605,13 @@ public sealed class EditorForm : Form
         catch (Exception ex)
         {
             MessageBox.Show(this, "保存失败：" + ex.Message, "保存", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
+            return false;
         }
 
         statusLabel.Text = $"已保存 {DayNames[selectedDay - 1]} 的课程";
         hasUnsavedChanges = false;
         Saved = true;
+        return true;
     }
 
     /// <summary>切换星期、导入或关闭窗口前，避免未保存编辑被静默丢弃。</summary>
