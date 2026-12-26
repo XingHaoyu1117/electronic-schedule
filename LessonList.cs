@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace ElectronicSchedule;
 
-/// <summary>当天课表列表，左侧窄栏和顶部横条展开后都用它。</summary>
+/// <summary>单行横向课程带：每节课一张紧凑卡片，不再纵向堆叠。</summary>
 public sealed class LessonList : FlowLayoutPanel
 {
     private readonly Font font;
@@ -16,10 +16,8 @@ public sealed class LessonList : FlowLayoutPanel
     private readonly Color textActive;
     private readonly List<Label> rows = new();
 
-    private int rowHeight = 58;
+    private int rowHeight = 72;
     private int gap = 8;
-    private int activeIndex = -1;
-    private int nextIndex = -1;
 
     public LessonList(Font font, Font fontActive, Color rowBack, Color rowBackActive,
         Color textColor, Color textActive)
@@ -31,12 +29,13 @@ public sealed class LessonList : FlowLayoutPanel
         this.textColor = textColor;
         this.textActive = textActive;
 
-        FlowDirection = FlowDirection.TopDown;
+        FlowDirection = FlowDirection.LeftToRight;
         WrapContents = false;
         AutoScroll = true;
         BackColor = Color.Transparent;
         Margin = Padding.Empty;
         Padding = Padding.Empty;
+        TabStop = false;
     }
 
     public void Configure(int rowHeightPx, int spacing)
@@ -45,24 +44,20 @@ public sealed class LessonList : FlowLayoutPanel
         gap = spacing;
     }
 
-    /// <summary>所有行占用的高度。rowCount 传入待显示的行数，未 build 时也能算出高度。</summary>
-    public int RowsHeight(int rowCount) => rowCount * (rowHeight + gap);
+    public int RowsHeight(int rowCount) => rowHeight;
 
-    public void Build(IReadOnlyList<Lesson> lessons, int width)
+    public void Build(IReadOnlyList<Lesson> lessons, int totalWidth)
     {
         SuspendLayout();
-
         foreach (var row in rows)
             row.Dispose();
-
         rows.Clear();
         Controls.Clear();
-        activeIndex = -1;
 
         if (lessons.Count == 0)
         {
-            var empty = NewRow("今天没有安排课程");
-            empty.ForeColor = Color.Gray;
+            var empty = NewRow("今天没有安排课程", "—");
+            empty.Width = Math.Max(150, totalWidth);
             rows.Add(empty);
             Controls.Add(empty);
         }
@@ -71,35 +66,32 @@ public sealed class LessonList : FlowLayoutPanel
             for (int i = 0; i < lessons.Count; i++)
             {
                 var lesson = lessons[i];
-                var marker = !string.IsNullOrWhiteSpace(lesson.Date) ? "  · 调课" : string.Empty;
-                var row = NewRow($"{i + 1}. {lesson.Name}{marker}\n{lesson.Start} - {lesson.End}");
+                string marker = !string.IsNullOrWhiteSpace(lesson.Date) ? " · 调课" : string.Empty;
+                var row = NewRow(lesson.Name, $"{lesson.Start}–{lesson.End}{marker}");
                 row.Tag = i;
                 rows.Add(row);
                 Controls.Add(row);
             }
         }
 
-        SetRowWidth(width);
+        SetRowWidth(totalWidth);
         ResumeLayout();
     }
 
-    public void SetRowWidth(int width)
+    /// <summary>将可用宽度平均分给当天课程，保持单行且尽量让所有课程同时可见。</summary>
+    public void SetRowWidth(int totalWidth)
     {
+        if (rows.Count == 0)
+            return;
+
+        int spacingTotal = gap * Math.Max(0, rows.Count - 1);
+        int itemWidth = Math.Max(112, (totalWidth - spacingTotal) / rows.Count);
         foreach (var row in rows)
-            row.Width = Math.Max(80, width);
+            row.Width = itemWidth;
     }
 
-    /// <summary>按上课状态区分当天课程：已结束弱化、下一节轻提示、当前课程高亮。</summary>
     public void SetStatus(IReadOnlyList<Lesson> lessons, DateTime now, int active, int next)
     {
-        if (activeIndex == active && nextIndex == next)
-        {
-            // 已结束状态只会随时间跨过课程结束点变化；每秒检查即可。
-        }
-
-        activeIndex = active;
-        nextIndex = next;
-
         for (int i = 0; i < rows.Count && i < lessons.Count; i++)
         {
             var row = rows[i];
@@ -130,18 +122,18 @@ public sealed class LessonList : FlowLayoutPanel
         }
     }
 
-    private Label NewRow(string text) => new()
+    private Label NewRow(string title, string subtitle) => new()
     {
         AutoSize = false,
         Height = rowHeight,
-        Margin = new Padding(0, 0, 0, gap),
-        Padding = new Padding(14, 6, 8, 6),
+        Margin = new Padding(0, 0, gap, 0),
+        Padding = new Padding(5, 5, 5, 5),
         AutoEllipsis = true,
         Font = font,
         ForeColor = textColor,
         BackColor = rowBack,
-        TextAlign = ContentAlignment.MiddleLeft,
+        TextAlign = ContentAlignment.MiddleCenter,
         UseMnemonic = false,
-        Text = text
+        Text = $"{title}\n{subtitle}"
     };
 }
