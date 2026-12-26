@@ -265,7 +265,6 @@ public sealed class EditorForm : Form
         opacityBox.Location = new Point(330, 8);
         opacityBox.ValueChanged += (_, _) =>
         {
-            working.Appearance.Opacity = (double)opacityBox.Value;
             if (!loadingDay)
                 hasUnsavedChanges = true;
         };
@@ -628,6 +627,11 @@ public sealed class EditorForm : Form
 
         if (choice == DialogResult.No)
         {
+            // 放弃时同时还原全局外观字段，避免切换星期后又被下一次保存带入。
+            loadingDay = true;
+            titleBox.Text = working.Title;
+            opacityBox.Value = (decimal)Math.Clamp(working.Appearance.Opacity, 0.3, 1.0);
+            loadingDay = false;
             hasUnsavedChanges = false;
             return true;
         }
