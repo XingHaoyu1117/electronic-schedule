@@ -71,7 +71,8 @@ public sealed class LessonList : FlowLayoutPanel
             for (int i = 0; i < lessons.Count; i++)
             {
                 var lesson = lessons[i];
-                var marker = !string.IsNullOrWhiteSpace(lesson.Date) ? "  · 调课" : string.Empty;\n                var row = NewRow($"{i + 1}. {lesson.Name}{marker}\n{lesson.Start} - {lesson.End}");
+                var marker = !string.IsNullOrWhiteSpace(lesson.Date) ? "  · 调课" : string.Empty;
+                var row = NewRow($"{i + 1}. {lesson.Name}{marker}\n{lesson.Start} - {lesson.End}");
                 row.Tag = i;
                 rows.Add(row);
                 Controls.Add(row);
