@@ -91,8 +91,11 @@ public sealed class LessonList : FlowLayoutPanel
 
         int spacingTotal = gap * Math.Max(0, rows.Count - 1);
         int itemWidth = Math.Max(112, (totalWidth - spacingTotal) / rows.Count);
-        foreach (var row in rows)
-            row.Width = itemWidth;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            rows[i].Width = itemWidth;
+            rows[i].Margin = new Padding(0, 0, i == rows.Count - 1 ? 0 : gap, 0);
+        }
     }
 
     public void SetStatus(IReadOnlyList<Lesson> lessons, DateTime now, int active, int next)
