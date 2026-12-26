@@ -42,6 +42,11 @@ public sealed class LessonList : FlowLayoutPanel
     {
         rowHeight = rowHeightPx;
         gap = spacing;
+        foreach (var row in rows)
+        {
+            row.Height = rowHeight;
+            row.Margin = new Padding(0, 0, gap, 0);
+        }
     }
 
     public int RowsHeight(int rowCount) => rowHeight;
