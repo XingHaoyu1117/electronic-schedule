@@ -76,8 +76,11 @@ public sealed class ScheduleTests
             }
         };
 
+        // 08:55 的原课程已取消，新课程调整到 09:00，
+        // 因此 08:45—09:00 仍是课间，08:58 应为 true。
         Assert.True(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 50, 0)));
-        Assert.False(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 58, 0)));
+        Assert.True(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 58, 0)));
+        Assert.False(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 9, 10, 0)));
     }
 
     [Fact]
