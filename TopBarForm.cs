@@ -176,7 +176,7 @@ public sealed class TopBarForm : OverlayForm
         current = Schedule.Current(now);
 
         bool adjusted = Schedule.HasOverrides(now);
-        overrideChip.Visible = adjusted;
+        // 调课标记显示在具体被替换的课程行，不再让整天的横条持续显示。\n        overrideChip.Visible = false;
 
         if (current is null)
         {
