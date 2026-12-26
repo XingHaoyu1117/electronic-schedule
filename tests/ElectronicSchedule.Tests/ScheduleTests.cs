@@ -40,6 +40,46 @@ public sealed class ScheduleTests
         Assert.Null(schedule.Current(new DateTime(2026, 11, 16, 8, 45, 0)));
     }
 
+    [Theory]
+    [InlineData(8, 45, true)]
+    [InlineData(8, 50, true)]
+    [InlineData(8, 55, false)]
+    [InlineData(8, 20, false)]
+    public void IsBetweenLessons_OnlyReturnsTrueDuringBreak(int hour, int minute, bool expected)
+    {
+        var schedule = new Schedule
+        {
+            Lessons =
+            {
+                new Lesson { Day = 1, Start = "08:00", End = "08:45", Name = "语文" },
+                new Lesson { Day = 1, Start = "08:55", End = "09:40", Name = "数学" }
+            }
+        };
+
+        Assert.Equal(expected, schedule.IsBetweenLessons(new DateTime(2026, 11, 16, hour, minute, 0)));
+    }
+
+    [Fact]
+    public void IsBetweenLessons_UsesAdjustedDailySchedule()
+    {
+        var schedule = new Schedule
+        {
+            Lessons =
+            {
+                new Lesson { Day = 1, Start = "08:00", End = "08:45", Name = "语文" },
+                new Lesson { Day = 1, Start = "08:55", End = "09:40", Name = "数学" }
+            },
+            Overrides =
+            {
+                new Lesson { Day = 1, Date = "2026-11-16", Start = "08:55", End = "09:40", Name = "" },
+                new Lesson { Day = 1, Date = "2026-11-16", Start = "09:00", End = "09:45", Name = "班会" }
+            }
+        };
+
+        Assert.True(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 50, 0)));
+        Assert.False(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 58, 0)));
+    }
+
     [Fact]
     public void ForDay_OverrideReplacesMatchingLesson()
     {
