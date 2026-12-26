@@ -153,8 +153,19 @@ internal static class XlsxImporter
         if (!match.Success)
             return false;
 
-        start = new TimeSpan(int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), 0);
-        end = new TimeSpan(int.Parse(match.Groups[3].Value), int.Parse(match.Groups[4].Value), 0);
+        if (!int.TryParse(match.Groups[1].Value, out int startHour) ||
+            !int.TryParse(match.Groups[2].Value, out int startMinute) ||
+            !int.TryParse(match.Groups[3].Value, out int endHour) ||
+            !int.TryParse(match.Groups[4].Value, out int endMinute))
+            return false;
+
+        // 只接受一天内的有效时间，避免 TimeSpan 构造异常导致整个 Excel 导入中断。
+        if (startHour is < 0 or > 23 || endHour is < 0 or > 23 ||
+            startMinute is < 0 or > 59 || endMinute is < 0 or > 59)
+            return false;
+
+        start = new TimeSpan(startHour, startMinute, 0);
+        end = new TimeSpan(endHour, endMinute, 0);
 
         return end > start;
     }
