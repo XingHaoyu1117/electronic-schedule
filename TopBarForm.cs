@@ -53,7 +53,7 @@ public sealed class TopBarForm : OverlayForm
     private readonly Font rowFontActive;
     private readonly Font chipFont;
 
-    private bool expanded;
+    private bool expanded = true;
     private Lesson? current;
     private IReadOnlyList<Lesson> today = Array.Empty<Lesson>();
     private DateTime renderedDay = DateTime.MinValue;
@@ -125,7 +125,7 @@ public sealed class TopBarForm : OverlayForm
             Color.FromArgb(38, 44, 52), Color.FromArgb(35, 125, 90),
             Color.Gainsboro, Color.White)
         {
-            Visible = false
+            Visible = true
         };
 
         BackColor = BarBack;
@@ -594,7 +594,21 @@ public sealed class TopBarForm : OverlayForm
             }
         }
 
-        list.SetActive(index);
+        int nextIndex = -1;
+        var next = NextLesson(now);
+        if (next is not null)
+        {
+            for (int i = 0; i < today.Count; i++)
+            {
+                if (today[i].Name == next.Name && today[i].StartTime == next.StartTime)
+                {
+                    nextIndex = i;
+                    break;
+                }
+            }
+        }
+
+        list.SetStatus(today, now, index, nextIndex);
     }
 
     private Lesson? NextLesson(DateTime now)
