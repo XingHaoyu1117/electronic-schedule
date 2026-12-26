@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "发布版本号，例如 v0.2.1"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -47,5 +53,6 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" "ElectronicSchedule-Windows-x64.zip" --title "电子课表 ${{ github.ref_name }}" --notes "Windows x64 自包含便携版。下载 ZIP 后解压，双击 电子课表.exe 即可运行；无需单独安装 .NET 8。首次启动后请通过系统托盘菜单编辑自己的课表。"
+          gh release create "$env:RELEASE_TAG" "ElectronicSchedule-Windows-x64.zip" --target "$env:GITHUB_SHA" --title "电子课表 $env:RELEASE_TAG" --notes "Windows x64 自包含便携版。下载 ZIP 后解压，双击 电子课表.exe 即可运行；无需单独安装 .NET 8。首次启动后请通过系统托盘菜单编辑自己的课表。"
