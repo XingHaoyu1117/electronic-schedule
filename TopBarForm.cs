@@ -10,7 +10,7 @@ namespace ElectronicSchedule;
 /// <summary>屏幕顶端居中的半透明课程条。交互形态参考 ClassIsland 的灵动岛式主界面。</summary>
 public sealed class TopBarForm : OverlayForm
 {
-    private const int BarHeight = 88;
+    private const int BarHeight = 78;
     private const int Radius = 10;
     private const int PadX = 14;
     private const int Gap = 8;
@@ -19,7 +19,7 @@ public sealed class TopBarForm : OverlayForm
     private const int NextWidth = 0;
     private const int ClockWidth = 116;
     private const int OverrideChip = 0;
-    private const int RowHeight = 72;
+    private const int RowHeight = 64;
     private const int RowGap = 8;
     private const int TopMargin = 0;
 
