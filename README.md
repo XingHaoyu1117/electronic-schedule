@@ -6,7 +6,7 @@
 
 ## 下载
 
-<escape>**[下载最新版 Windows x64 便携版（ZIP）](https://github.com/XingHaoyu1117/electronic-schedule/releases/latest/download/ElectronicSchedule-Windows-x64.zip)**</escape> · [查看所有版本](https://github.com/XingHaoyu1117/electronic-schedule/releases)
+**[下载最新版 Windows x64 便携版（ZIP）](https://github.com/XingHaoyu1117/electronic-schedule/releases/latest/download/ElectronicSchedule-Windows-x64.zip)** · [查看所有版本](https://github.com/XingHaoyu1117/electronic-schedule/releases)
 
 下载后解压，双击 `电子课表.exe` 即可运行，无需单独安装 .NET 8。首次启动后，通过系统托盘菜单中的「编辑课表…」填写自己的课程。公开下载包使用空白课表配置，不包含开发者班级的课表数据。
 
@@ -37,7 +37,8 @@
 | 菜单项 | 作用 |
 | --- | --- |
 | 编辑课表… | 打开课表编辑器 |
-| 上下课提醒 | 开启或关闭所有铃声提醒 |
+| 上下课提醒 | 开启或关闭上课、下课文字提醒 |
+| 上下课铃声 | 单独开启或关闭实际铃声音频（默认关闭） |
 | 试听铃声 | 播放一次上课提示音 |
 | 开机自动启动 | 同时设置或取消当前用户的注册表启动项和登录触发计划任务；任一方式可用即可启动 |
 | 重新载入课表 | 重新读取程序目录中的 schedule.json |
@@ -107,6 +108,7 @@
   },
   "reminders": {
     "enabled": true,
+    "soundEnabled": false,
     "prepareMinutes": 2,
     "prepare": true,
     "start": true,
@@ -137,7 +139,8 @@
 | --- | --- |
 | appearance.opacity | 横条不透明度，范围为 0.3–1.0，默认 0.9 |
 | appearance.animateExpand | 展开/收起时是否启用动画 |
-| reminders.enabled | 上下课提醒总开关 |
+| reminders.enabled | 上下课文字提醒总开关 |
+| reminders.soundEnabled | 是否播放实际铃声音频，默认 false |
 | reminders.prepareMinutes | 预备铃提前分钟数，设为 0 可关闭预备铃时间触发 |
 | reminders.prepare | 是否启用预备铃 |
 | reminders.start | 是否启用上课铃 |
