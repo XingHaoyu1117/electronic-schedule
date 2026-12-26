@@ -39,6 +39,9 @@ public sealed class OverrideForm : Form
         LoadDay(datePicker.Value);
         FormClosing += (_, e) =>
         {
+            if (grid.IsCurrentCellInEditMode)
+                grid.EndEdit();
+
             if (hasUnsavedChanges && !ConfirmPendingChanges())
                 e.Cancel = true;
         };
