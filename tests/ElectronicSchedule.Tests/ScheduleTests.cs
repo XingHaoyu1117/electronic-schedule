@@ -81,6 +81,34 @@ public sealed class ScheduleTests
     }
 
     [Fact]
+    public void Current_UsesTheSameEffectiveScheduleAsForDay()
+    {
+        var schedule = new Schedule
+        {
+            Lessons =
+            {
+                new Lesson { Day = 1, Start = "08:00", End = "08:45", Name = "语文" }
+            },
+            Overrides =
+            {
+                new Lesson { Day = 1, Date = "2026-11-16", Start = "08:00", End = "08:45", Name = "班会" }
+            }
+        };
+
+        Assert.Equal("班会", schedule.Current(new DateTime(2026, 11, 16, 8, 20, 0))?.Name);
+    }
+
+    [Fact]
+    public void EmptySchedule_HasNoCurrentLessonOrBreak()
+    {
+        var schedule = new Schedule();
+
+        Assert.Empty(schedule.ForDay(new DateTime(2026, 11, 16)));
+        Assert.Null(schedule.Current(new DateTime(2026, 11, 16, 8, 20, 0)));
+        Assert.False(schedule.IsBetweenLessons(new DateTime(2026, 11, 16, 8, 50, 0)));
+    }
+
+    [Fact]
     public void ForDay_OverrideReplacesMatchingLesson()
     {
         var schedule = new Schedule
