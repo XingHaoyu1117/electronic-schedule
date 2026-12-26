@@ -43,7 +43,7 @@ public sealed class EditorForm : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96f, 96f);
         ClientSize = new Size(900, 620);
-        MinimumSize = new Size(760, 500);
+        MinimumSize = new Size(900, 500);
         Font = new Font("Microsoft YaHei UI", 10f);
         ShowInTaskbar = true;
 
@@ -252,6 +252,7 @@ public sealed class EditorForm : Form
         titleBox.Size = new Size(160, 26);
         titleBox.Location = new Point(88, 8);
         titleBox.Text = working.Title;
+        titleBox.TextChanged += (_, _) => { if (!loadingDay) hasUnsavedChanges = true; };
 
         var opacityLabel = new Label { Text = "不透明度", AutoSize = true, Location = new Point(264, 12) };
 
@@ -263,7 +264,11 @@ public sealed class EditorForm : Form
         opacityBox.Width = 70;
         opacityBox.Location = new Point(330, 8);
         opacityBox.ValueChanged += (_, _) =>
+        {
             working.Appearance.Opacity = (double)opacityBox.Value;
+            if (!loadingDay)
+                hasUnsavedChanges = true;
+        };
 
         extra.Controls.Add(titleLabel);
         extra.Controls.Add(titleBox);
@@ -500,11 +505,20 @@ public sealed class EditorForm : Form
 
     private void OpenOverrides()
     {
+        if (hasUnsavedChanges && !ConfirmPendingChanges("打开临时调课"))
+            return;
+
         using var form = new OverrideForm(working);
         form.ShowDialog(this);
 
         if (form.Changed)
+        {
+            // 临时调课窗口会写入完整配置；同步回编辑器内存并通知主窗口刷新。
+            var latest = Schedule.LoadOrDefault();
+            working.Overrides = latest.Overrides;
+            Saved = true;
             statusLabel.Text = "临时调课已保存";
+        }
     }
 
     /// <summary>命令行传入 xlsx 时直接导入，跳过文件选择框。</summary>
