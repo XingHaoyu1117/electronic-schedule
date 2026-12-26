@@ -19,6 +19,7 @@ public sealed class LessonList : FlowLayoutPanel
     private int rowHeight = 58;
     private int gap = 8;
     private int activeIndex = -1;
+    private int nextIndex = -1;
 
     public LessonList(Font font, Font fontActive, Color rowBack, Color rowBackActive,
         Color textColor, Color textActive)
@@ -87,26 +88,45 @@ public sealed class LessonList : FlowLayoutPanel
             row.Width = Math.Max(80, width);
     }
 
-    public void SetActive(int index)
+    /// <summary>按上课状态区分当天课程：已结束弱化、下一节轻提示、当前课程高亮。</summary>
+    public void SetStatus(IReadOnlyList<Lesson> lessons, DateTime now, int active, int next)
     {
-        if (index == activeIndex)
-            return;
-
-        if (activeIndex >= 0 && activeIndex < rows.Count && rows[activeIndex].Tag is int)
+        if (activeIndex == active && nextIndex == next)
         {
-            rows[activeIndex].Font = font;
-            rows[activeIndex].ForeColor = textColor;
-            rows[activeIndex].BackColor = rowBack;
+            // 已结束状态只会随时间跨过课程结束点变化；每秒检查即可。
         }
 
-        if (index >= 0 && index < rows.Count && rows[index].Tag is int)
-        {
-            rows[index].Font = fontActive;
-            rows[index].ForeColor = textActive;
-            rows[index].BackColor = rowBackActive;
-        }
+        activeIndex = active;
+        nextIndex = next;
 
-        activeIndex = index;
+        for (int i = 0; i < rows.Count && i < lessons.Count; i++)
+        {
+            var row = rows[i];
+            if (i == active)
+            {
+                row.Font = fontActive;
+                row.ForeColor = textActive;
+                row.BackColor = rowBackActive;
+            }
+            else if (i == next)
+            {
+                row.Font = fontActive;
+                row.ForeColor = Color.FromArgb(220, 232, 244);
+                row.BackColor = Color.FromArgb(48, 58, 70);
+            }
+            else if (lessons[i].EndTime <= now.TimeOfDay)
+            {
+                row.Font = font;
+                row.ForeColor = Color.FromArgb(128, 136, 146);
+                row.BackColor = rowBack;
+            }
+            else
+            {
+                row.Font = font;
+                row.ForeColor = textColor;
+                row.BackColor = rowBack;
+            }
+        }
     }
 
     private Label NewRow(string text) => new()
