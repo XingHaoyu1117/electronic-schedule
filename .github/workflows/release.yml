@@ -1,0 +1,51 @@
+name: Publish Windows Portable Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: electronic-schedule-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run schedule tests
+        run: dotnet test tests/ElectronicSchedule.Tests/ElectronicSchedule.Tests.csproj -c Release
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish ElectronicSchedule.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Prepare clean portable package
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          Copy-Item "release-assets/default-schedule.json" "$publish/schedule.json" -Force
+          Copy-Item "release-assets/README.txt" "$publish/使用说明.txt" -Force
+          if (-not (Test-Path "$publish/电子课表.exe")) {
+            throw "发布目录中未找到 电子课表.exe"
+          }
+          if (-not (Test-Path "$publish/schedule.json")) {
+            throw "发布目录中未找到 schedule.json"
+          }
+          Compress-Archive -Path "$publish/*" -DestinationPath "ElectronicSchedule-Windows-x64.zip" -Force
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" "ElectronicSchedule-Windows-x64.zip" --title "电子课表 ${{ github.ref_name }}" --notes "Windows x64 自包含便携版。下载 ZIP 后解压，双击 电子课表.exe 即可运行；无需单独安装 .NET 8。首次启动后请通过系统托盘菜单编辑自己的课表。"
