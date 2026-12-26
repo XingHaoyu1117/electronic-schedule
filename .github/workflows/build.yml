@@ -28,6 +28,13 @@ jobs:
       - name: Publish self-contained Windows x64 app
         run: dotnet publish ElectronicSchedule.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
 
+      - name: Prepare clean distributable config
+        shell: pwsh
+        run: |
+          $publish = "bin/Release/net8.0-windows/win-x64/publish"
+          Copy-Item "release-assets/default-schedule.json" "$publish/schedule.json" -Force
+          Copy-Item "release-assets/README.txt" "$publish/使用说明.txt" -Force
+
       - name: Upload standalone application package
         uses: actions/upload-artifact@v7
         with:
@@ -35,3 +42,4 @@ jobs:
           path: |
             bin/Release/net8.0-windows/win-x64/publish/电子课表.exe
             bin/Release/net8.0-windows/win-x64/publish/schedule.json
+            bin/Release/net8.0-windows/win-x64/publish/使用说明.txt
