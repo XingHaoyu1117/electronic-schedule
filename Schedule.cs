@@ -123,8 +123,11 @@ public sealed class Schedule
 
             if (File.Exists(FilePath))
             {
-                // 留存上一份有效配置，便于误操作或异常时恢复。
-                File.Copy(FilePath, backupPath, overwrite: true);
+                // 只有确认当前文件本身是可读取的课表时，才允许更新 .bak。
+                // 如果当前 JSON 已损坏，必须保留原有备份，不能用坏文件覆盖它。
+                if (IsValidScheduleFile(FilePath))
+                    File.Copy(FilePath, backupPath, overwrite: true);
+
                 File.Move(temporaryPath, FilePath, overwrite: true);
             }
             else
@@ -136,6 +139,22 @@ public sealed class Schedule
         {
             if (File.Exists(temporaryPath))
                 File.Delete(temporaryPath);
+        }
+    }
+
+    /// <summary>检查 JSON 是否至少能反序列化为包含课程集合的课表。</summary>
+    private static bool IsValidScheduleFile(string path)
+    {
+        try
+        {
+            var candidate = JsonSerializer.Deserialize<Schedule>(
+                File.ReadAllText(path, Encoding.UTF8), Options);
+            return candidate is not null && candidate.Lessons is not null;
+        }
+        catch (Exception ex)
+        {
+            Log.Write(ex);
+            return false;
         }
     }
 
