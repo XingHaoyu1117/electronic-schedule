@@ -411,6 +411,14 @@ public sealed class TopBarForm : OverlayForm
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("重新载入课表", null, (_, _) => ReloadFromTray());
         menu.Items.Add("恢复上次课表备份…", null, (_, _) => RestoreScheduleBackup());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("关于电子课表…", null, (_, _) =>
+            MessageBox.Show(this,
+                "制作者：Logan Jacob\\nAI 协作：ChatGPT\\n\\n" +
+                "写给每一个认真走过的日子：愿这条小小的课表，替忙碌的时光记住每一节课、每一次努力，也记住一个想法被一点点做成现实的过程。\\n" +
+                "代码会继续更新，学期会不断翻篇；但此刻的认真与热爱，值得被好好收藏。\\n\\n" +
+                "—— 写于 2026 年末",
+                "关于电子课表", MessageBoxButtons.OK, MessageBoxIcon.Information));
         menu.Items.Add("退出", null, (_, _) => Close());
 
         var icon = new NotifyIcon
