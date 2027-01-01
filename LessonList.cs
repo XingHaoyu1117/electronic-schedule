@@ -6,7 +6,7 @@ using System.Windows.Forms;
 namespace ElectronicSchedule;
 
 /// <summary>单行横向课程带：课程名称优先，时间作为较小的辅助信息。</summary>
-public sealed class LessonList : FlowLayoutPanel
+public sealed class LessonList : Panel
 {
     private readonly Font font;
     private readonly Font fontActive;
@@ -19,6 +19,8 @@ public sealed class LessonList : FlowLayoutPanel
     private readonly List<Label> titles = new();
     private readonly List<Label> times = new();
     private readonly List<int> preferredWidths = new();
+    private readonly List<int> baseLefts = new();
+    private int scrollOffset;
 
     private int rowHeight = 50;
     private int gap = 5;
@@ -35,16 +37,12 @@ public sealed class LessonList : FlowLayoutPanel
         this.textColor = textColor;
         this.textActive = textActive;
 
-        FlowDirection = FlowDirection.LeftToRight;
-        WrapContents = false;
-        AutoScroll = true;
+        // Manual child positioning avoids native scrollbars on both Windows 7 and 10.
+        AutoScroll = false;
         BackColor = Color.Transparent;
         Margin = Padding.Empty;
         Padding = Padding.Empty;
         TabStop = false;
-        // 保留 AutoScrollPosition 的自动定位能力，但不绘制难看的系统滚动条。
-        HorizontalScroll.Visible = false;
-        VerticalScroll.Visible = false;
     }
 
     public void Configure(int rowHeightPx, int spacing)
@@ -70,6 +68,8 @@ public sealed class LessonList : FlowLayoutPanel
         titles.Clear();
         times.Clear();
         preferredWidths.Clear();
+        baseLefts.Clear();
+        scrollOffset = 0;
         Controls.Clear();
 
         if (lessons.Count == 0)
@@ -144,7 +144,8 @@ public sealed class LessonList : FlowLayoutPanel
     {
         if (rows.Count == 0) return;
 
-        lastAutoScrolledIndex = -1;
+        scrollOffset = 0;
+        baseLefts.Clear();
         int spacingTotal = gap * Math.Max(0, rows.Count - 1);
         int availableWidth = Math.Max(0, totalWidth - spacingTotal);
         int preferredTotal = 0;
@@ -152,6 +153,7 @@ public sealed class LessonList : FlowLayoutPanel
 
         bool canFit = preferredTotal <= availableWidth;
         int assignedWidth = 0;
+        int left = 0;
         for (int i = 0; i < rows.Count; i++)
         {
             int itemWidth = preferredWidths[i];
@@ -162,9 +164,20 @@ public sealed class LessonList : FlowLayoutPanel
                     : (int)Math.Round((double)preferredWidths[i] * availableWidth / preferredTotal);
                 assignedWidth += itemWidth;
             }
-            rows[i].Width = Math.Max(112, itemWidth);
-            rows[i].Margin = new Padding(0, 0, i == rows.Count - 1 ? 0 : gap, 0);
+
+            itemWidth = Math.Max(112, itemWidth);
+            baseLefts.Add(left);
+            rows[i].Bounds = new Rectangle(left, 0, itemWidth, rowHeight);
+            rows[i].Margin = Padding.Empty;
+            left += itemWidth + gap;
         }
+        ApplyHorizontalOffset();
+    }
+
+    private void ApplyHorizontalOffset()
+    {
+        for (int i = 0; i < rows.Count; i++)
+            rows[i].Left = baseLefts[i] - scrollOffset;
     }
 
     private int MeasurePreferredWidth(string title, string subtitle)
@@ -211,26 +224,20 @@ public sealed class LessonList : FlowLayoutPanel
             ? active
             : next >= 0 && next < rows.Count ? next : -1;
 
-        if (anchorIndex >= 0)
+        if (anchorIndex >= 0 && anchorIndex != lastAutoScrolledIndex)
         {
-            PerformLayout();
-            int contentWidth = 0;
-            foreach (var row in rows)
-                contentWidth += row.Width + row.Margin.Horizontal;
+            int contentWidth = rows.Count > 0
+                ? baseLefts[rows.Count - 1] + rows[rows.Count - 1].Width
+                : 0;
 
-            bool hasHorizontalOverflow = contentWidth > ClientSize.Width;
-            if (!hasHorizontalOverflow)
-            {
-                if (HorizontalScroll.Value != 0)
-                    AutoScrollPosition = Point.Empty;
-                lastAutoScrolledIndex = anchorIndex;
-            }
-            else if (anchorIndex != lastAutoScrolledIndex)
-            {
-                int contentLeft = rows[anchorIndex].Left - AutoScrollPosition.X;
-                AutoScrollPosition = new Point(Math.Max(0, contentLeft), 0);
-                lastAutoScrolledIndex = anchorIndex;
-            }
+            if (contentWidth <= ClientSize.Width)
+                scrollOffset = 0;
+            else
+                scrollOffset = Math.Max(0, Math.Min(baseLefts[anchorIndex],
+                    contentWidth - ClientSize.Width));
+
+            ApplyHorizontalOffset();
+            lastAutoScrolledIndex = anchorIndex;
         }
     }
 }
