@@ -10,17 +10,17 @@ namespace ElectronicSchedule;
 /// <summary>屏幕顶端居中的半透明课程条。交互形态参考 ClassIsland 的灵动岛式主界面。</summary>
 public sealed class TopBarForm : OverlayForm
 {
-    private const int BarHeight = 78;
+    private const int BarHeight = 62;
     private const int Radius = 10;
-    private const int PadX = 14;
-    private const int Gap = 8;
-    private const int DateWidth = 120;
+    private const int PadX = 12;
+    private const int Gap = 6;
+    private const int DateWidth = 92;
     private const int CurrentWidth = 0;
     private const int NextWidth = 0;
-    private const int ClockWidth = 104;
+    private const int ClockWidth = 78;
     private const int OverrideChip = 0;
-    private const int RowHeight = 64;
-    private const int RowGap = 8;
+    private const int RowHeight = 50;
+    private const int RowGap = 5;
     private const int TopMargin = 0;
 
     private static readonly CultureInfo Zh = CultureInfo.GetCultureInfo("zh-CN");
@@ -69,10 +69,10 @@ public sealed class TopBarForm : OverlayForm
     public TopBarForm(Schedule schedule) : base(schedule, Color.FromArgb(26, 30, 36))
     {
         // 日期和时钟适当缩小，把横向空间优先留给课程列表；课程字号保持教室后排可读标准。
-        dateFont = new Font("Microsoft YaHei UI", SF(11f), FontStyle.Bold);
+        dateFont = new Font("Microsoft YaHei UI", SF(9.5f), FontStyle.Bold);
         currentFont = new Font("Microsoft YaHei UI", SF(14.5f), FontStyle.Bold);
         secondaryFont = new Font("Microsoft YaHei UI", SF(11.5f));
-        clockFont = new Font("Consolas", SF(13f), FontStyle.Bold);
+        clockFont = new Font("Consolas", SF(11f), FontStyle.Bold);
         rowFont = new Font("Microsoft YaHei UI", SF(12.5f));
         rowFontActive = new Font("Microsoft YaHei UI", SF(12.5f), FontStyle.Bold);
         chipFont = new Font("Microsoft YaHei UI", SF(10f), FontStyle.Bold);
@@ -304,7 +304,7 @@ public sealed class TopBarForm : OverlayForm
         clockLabel.Bounds = new Rectangle(pad + S(DateWidth) + gap, 0, S(ClockWidth), height);
 
         list.Configure(S(RowHeight), S(RowGap));
-        list.Bounds = new Rectangle(pad + metaWidth + gap, S(6), listWidth, height - S(12));
+        list.Bounds = new Rectangle(pad + metaWidth + gap, S(4), listWidth, height - S(8));
         list.SetRowWidth(listWidth);
 
         // 隐藏旧横条布局遗留控件，窗口始终只有一层课程带。
